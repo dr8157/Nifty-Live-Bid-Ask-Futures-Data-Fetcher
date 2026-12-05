@@ -38,32 +38,23 @@ Output: `data/flow/<date>/<symbol>.csv.gz` (about 2 MB per day compressed) plus 
 - **Easy off switch:** `systemctl stop groww-flow-recorder`. The risk guard is a separate service and is unaffected.
 - It knows market holidays (no trades today -> it skips the day) and writes `health.json` every 30 seconds.
 
-## Install on the VPS (as root)
+## Install on the VPS (as root) - always on, uploads to GitHub by itself
 ```bash
-git clone https://github.com/dr8157/Nifty-Live-Bid-Ask-Futures-Data-Fetcher.git /root/Nifty-Live-Bid-Ask-Futures-Data-Fetcher
-cd /root/Nifty-Live-Bid-Ask-Futures-Data-Fetcher
-
-mkdir -p /opt/risk-recorder/data
-cp groww_flow_recorder.py deploy/push_flow.sh /opt/risk-recorder/
-chown -R riskguard /opt/risk-recorder/data
-
-# 1. self-test against a built-in fake Groww server - must end with ALL PASS
-python3 -I /opt/risk-recorder/groww_flow_recorder.py --selftest
-
-# 2. during market hours: 3 real calls that print the actual field names and how many depth levels Groww returns
-runuser -u riskguard -- python3 -I /opt/risk-recorder/groww_flow_recorder.py --out /opt/risk-recorder/data/flow --probe
-
-# 3. start it (runs every trading day by itself, restarts if it crashes or the VPS reboots)
-cp deploy/groww-flow-recorder.service /etc/systemd/system/
-systemctl daemon-reload && systemctl enable --now groww-flow-recorder
-
-# 4. every weekday at 15:45, copy the day's finished files into this repo and push them
-( crontab -l 2>/dev/null; echo '45 15 * * 1-5 /opt/risk-recorder/push_flow.sh >> /opt/risk-recorder/push.log 2>&1' ) | crontab -
+git clone https://github.com/dr8157/Nifty-Live-Bid-Ask-Futures-Data-Fetcher.git /root/flow-src
+cd /root/flow-src && bash deploy/install.sh
 ```
-The push step needs the VPS to be able to `git push` to this repo (same way you push other data). To pull data elsewhere instead, copy `/opt/risk-recorder/data/flow`.
+The installer: copies the files, runs the self-test, installs and starts the recorder service (starts on boot, restarts if it crashes) and a **systemd timer** that uploads to GitHub
+(weekdays 15:45 and 18:00, plus an 08:00 catch-up, and it also catches up after any VPS downtime), and creates a GitHub push key.
+**The first run stops once** and prints a public key: add it in GitHub -> this repo -> Settings -> *Deploy keys* -> *Add deploy key* (tick **Allow write access**), then run `bash deploy/install.sh` again. That is the only manual step, ever.
 
-**Check it is alive:** `cat /opt/risk-recorder/data/flow/health.json` (calls, errors, rate-limit hits, seconds since the last successful call) and `journalctl -u groww-flow-recorder -n 20`.
-**Update it:** `git pull`, copy `groww_flow_recorder.py` to `/opt/risk-recorder/`, `systemctl restart groww-flow-recorder`.
+Then, **during market hours once**, check the real Groww field names and depth (3 calls):
+```bash
+runuser -u riskguard -- python3 -I /opt/risk-recorder/groww_flow_recorder.py --out /opt/risk-recorder/data/flow --probe
+```
+Only the finished days are uploaded (`data/flow/<date>/*.csv.gz`); the day in progress stays on the VPS until it closes. If GitHub is unreachable the data stays safe on the VPS and goes up at the next timer run.
+
+**Check it is alive:** `systemctl status groww-flow-recorder`, `systemctl list-timers flow-push.timer`, `cat /opt/risk-recorder/data/flow/health.json` (calls, errors, rate-limit hits, seconds since the last successful call) and `journalctl -u groww-flow-recorder -n 20`.
+**Update it:** `cd /root/flow-src && git pull && bash deploy/install.sh`. **Upload by hand:** `/opt/risk-recorder/push_flow.sh`. **Upload log:** `journalctl -u flow-push -n 20`.
 
 ## Settings (all optional; defaults are fine)
 `--underlyings NIFTY,SENSEX` (add Sensex), `--strikes 3` (strikes each side), `--rate-per-min 100`, `--fut-every 3`, `--atm-every 6`, `--near-every 10`, `--far-every 30`,
@@ -95,6 +86,8 @@ either way; a feature only becomes a trading rule if it also holds on days it wa
 |---|---|
 | `groww_flow_recorder.py` | the recorder (Python standard library only; `--selftest`, `--probe`) |
 | `deploy/groww-flow-recorder.service` | systemd unit (runs as the `riskguard` user, restarts on failure) |
-| `deploy/push_flow.sh` | daily copy-and-push of finished data files into this repo |
+| `deploy/install.sh` | one-shot installer / updater |
+| `deploy/push_flow.sh` | copies finished days into a clone of this repo and pushes (retries, catches up) |
+| `deploy/flow-push.service`, `deploy/flow-push.timer` | systemd timer that runs the upload automatically |
 
 *Research tool only. Nothing here is investment advice, and it does not trade.*

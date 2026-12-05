@@ -1,0 +1,7 @@
+[Unit]
+Description=Push finished order-flow days to GitHub
+After=network-online.target
+Wants=network-online.target
+[Service]
+Type=oneshot
+ExecStart=/opt/risk-recorder/push_flow.sh

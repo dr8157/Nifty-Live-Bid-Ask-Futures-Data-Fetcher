@@ -1,0 +1,9 @@
+[Unit]
+Description=Push order-flow data to GitHub after the close (and catch up on missed days)
+[Timer]
+OnCalendar=Mon..Fri 15:45
+OnCalendar=Mon..Fri 18:00
+OnCalendar=*-*-* 08:00
+Persistent=true
+[Install]
+WantedBy=timers.target
