@@ -17,8 +17,8 @@ IST = dt.timezone(dt.timedelta(hours=5, minutes=30))
 INSTR_URL = "https://growwapi-assets.groww.in/instruments/instrument.csv"
 UND = {"NIFTY": dict(ex="NSE", step=50), "SENSEX": dict(ex="BSE", step=100)}
 DEPTH = 5
-COLS = ["ts", "sym", "ltp", "vol", "oi", "oi_day_chg", "tot_buy_qty", "tot_sell_qty", "bid", "bid_qty", "ask", "ask_qty", "last_qty", "last_trade_ms", "avg_px", "iv"] + \
-       [f"{s}{i}{k}" for s in ("b", "s") for i in range(1, DEPTH + 1) for k in ("p", "q")]
+COLS = ["ts", "sym", "ltp", "vol", "oi", "oi_day_chg", "tot_buy_qty", "tot_sell_qty", "bid", "bid_qty", "ask", "ask_qty", "last_qty", "last_trade_epoch", "avg_px", "iv"] + \
+       [f"{s}{i}{k}" for s in ("b", "s") for i in range(1, DEPTH + 1) for k in ("p", "q", "n")]
 def now(): return dt.datetime.now(IST)
 def log(*a): print(now().strftime("%Y-%m-%d %H:%M:%S"), *a, flush=True)
 
@@ -106,7 +106,7 @@ def flat(sym, p):
     ts = now().isoformat(timespec="milliseconds"); dp = p.get("depth") or {}
     def lv(side):
         out = []; L = dp.get(side) or []
-        for i in range(DEPTH): out += [L[i].get("price"), L[i].get("quantity")] if i < len(L) else ["", ""]
+        for i in range(DEPTH): out += [L[i].get("price"), L[i].get("quantity"), L[i].get("orderCount")] if i < len(L) else ["", "", ""]
         return out
     g = p.get
     return [ts, sym, g("last_price"), g("volume"), g("open_interest"), g("oi_day_change"), g("total_buy_quantity"), g("total_sell_quantity"), g("bid_price"), g("bid_quantity"),
@@ -127,7 +127,7 @@ def run_day(a, api, out, today_s):
         if pl: break
         time.sleep(3)
     if not a.force_day and pl and pl.get("last_trade_time"):
-        ltd = dt.datetime.fromtimestamp(float(pl["last_trade_time"]) / 1000, IST).date()
+        lt = float(pl["last_trade_time"]); ltd = dt.datetime.fromtimestamp(lt / 1000 if lt > 1e11 else lt, IST).date()      # live probe: Groww sends epoch SECONDS (docs say ms) - accept both
         if ltd < today and now().time() > dt.time(9, 25): log("no trades today (market holiday?): skipping the day"); return
     last_center = {}; due = {}; end = now().replace(hour=15, minute=31, second=0, microsecond=0) if not a.max_seconds else now() + dt.timedelta(seconds=a.max_seconds)
     last_health = 0; last_chain = {}
@@ -232,7 +232,7 @@ def selftest():
             if "quote" in self.path:
                 px = 25003.3 if q["segment"][0] == "CASH" or "FUT" in q["trading_symbol"][0] else 120.5
                 p = dict(last_price=px, volume=1000 + hits["n"], open_interest=5000, oi_day_change=-12, total_buy_quantity=9000, total_sell_quantity=11000, bid_price=px - .05, bid_quantity=650, offer_price=px + .05, offer_quantity=975,
-                         last_trade_quantity=65, last_trade_time=int(time.time() * 1000), average_price=px, implied_volatility=0.14, depth={"buy": [{"price": px - .05 * i, "quantity": 100 * i} for i in range(1, 6)], "sell": [{"price": px + .05 * i, "quantity": 90 * i} for i in range(1, 3)]})
+                         last_trade_quantity=65, last_trade_time=int(time.time()), average_price=px, implied_volatility=0.14, depth={"buy": [{"price": px - .05 * i, "quantity": 100 * i, "orderCount": i} for i in range(1, 6)], "sell": [{"price": px + .05 * i, "quantity": 90 * i} for i in range(1, 3)]})
             else: self.send_response(404); self.end_headers(); return
             self.send_response(200); self.end_headers(); self.wfile.write(json.dumps({"status": "SUCCESS", "payload": p}).encode())
     srv = http.server.HTTPServer(("127.0.0.1", 0), H); threading.Thread(target=srv.serve_forever, daemon=True).start()

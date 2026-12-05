@@ -60,14 +60,15 @@ Only the finished days are uploaded (`data/flow/<date>/*.csv.gz`); the day in pr
 `--underlyings NIFTY,SENSEX` (add Sensex), `--strikes 3` (strikes each side), `--rate-per-min 100`, `--fut-every 3`, `--atm-every 6`, `--near-every 10`, `--far-every 30`,
 `--no-chain` (skip the chain snapshots), `--token-file PATH`, `--out PATH`.
 
-## Unverified - please read
-This was developed against a local mock of the Groww API (the self-test passes), **not yet against your live account**. Three things were deliberately left to be confirmed on the first live run:
-1. **How many depth levels the quote returns.** Groww's docs show one level per side in the quote; the streaming feed has five. The `--probe` command prints the real number.
-   If only one level comes back, the next step is to add the streaming feed (5 levels) - tell the person maintaining this before starting a long run.
-2. **The option-chain snapshot endpoint path** was written from memory. It switches itself off after 4 failures; the quotes keep recording.
-3. **Token file location** (`/opt/risk-guard/state/token.live.json`) is taken from the risk guard's code. Change `--token-file` if yours differs.
+## Verified on the live account (5 Dec 2026 probe)
+- The quote returns **5 depth levels per side** (price, quantity and `orderCount`), `total_buy_quantity`, `total_sell_quantity`, open interest and OI change - everything the study needs.
+- `last_trade_time` arrives in **epoch seconds** (the docs say milliseconds); the recorder accepts both. Column `last_trade_epoch` stores it raw.
+- With the market closed the depth levels are zeros and bid/ask/average price are null - expected; they fill during market hours (first check: Monday 7 Dec).
+- Index and option quotes work the same way. Index-future `implied_volatility` is null (options carry IV).
 
-Field names (`last_price`, `total_buy_quantity`, `open_interest`, ...) follow Groww's published quote documentation; `_first_<symbol>.json` shows what actually came back.
+## Still unverified
+1. **The option-chain snapshot endpoint path** was written from memory. It switches itself off after 4 failures; the quotes keep recording.
+2. **Quality of depth during market hours** - check `data/flow/<date>/NIFTY26DECFUT.csv.gz` after the first Monday close.
 
 ## What we will do with the data
 Once 4-6 weeks have been collected, we test on the recorded days whether, just before the exhaustion-candle setup reverses (a red 15-minute candle above VWAP and EMA 5, entry on the break of its low),
