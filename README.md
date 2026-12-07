@@ -92,3 +92,6 @@ either way; a feature only becomes a trading rule if it also holds on days it wa
 | `deploy/flow-push.service`, `deploy/flow-push.timer` | systemd timer that runs the upload automatically |
 
 *Research tool only. Nothing here is investment advice, and it does not trade.*
+
+## Pressure lab (`pressure/`)
+Classifies each 5-min / 1-min FUT bar as LONG_BUILDUP, SHORT_COVERING, SHORT_BUILDUP or LONG_UNWINDING (price x OI) with a volume ratio, then paper-trades pre-registered option-selling hypotheses (P1-P8) against a control (C1). Run `python3 pressure/nightly.py`; results in `reports/latest.md` and `reports/scoreboard.json`. A hypothesis is PROMISING only after 30+ trades, a t-stat above a bar that rises with the number of hypotheses tested, and both halves positive. Until then it reads COLLECTING.

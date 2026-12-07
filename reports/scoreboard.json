@@ -1,0 +1,120 @@
+{
+ "days": [
+  "2026-12-07"
+ ],
+ "tests_on_board": 9,
+ "scoreboard": [
+  {
+   "id": "P1",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "squeeze up, puts decay",
+   "n": 2,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 12.9,
+   "avg_rs_per_lot": 839,
+   "sum_rs_per_lot": 1677,
+   "worst_pts": 2.0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P2",
+   "rule": "LONG_BUILDUP + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "fresh buying, puts decay",
+   "n": 1,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -10.14,
+   "avg_rs_per_lot": -659,
+   "sum_rs_per_lot": -659,
+   "worst_pts": -10.1,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P3",
+   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) -> sell ATM CE, hold 15m",
+   "why": "fresh selling, calls decay",
+   "n": 1,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -39.75,
+   "avg_rs_per_lot": -2584,
+   "sum_rs_per_lot": -2584,
+   "worst_pts": -39.7,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P4",
+   "rule": "LONG_UNWINDING + vol>=3x (5min bars) -> sell ATM CE, hold 15m",
+   "why": "liquidation down, calls decay",
+   "n": 0,
+   "days": 0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P5",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 30m",
+   "why": "P1 with a 30 minute hold",
+   "n": 1,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 27.42,
+   "avg_rs_per_lot": 1782,
+   "sum_rs_per_lot": 1782,
+   "worst_pts": 27.4,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P6",
+   "rule": "SHORT_COVERING + vol>=2x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "P1 with a lower volume bar",
+   "n": 2,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 12.9,
+   "avg_rs_per_lot": 839,
+   "sum_rs_per_lot": 1677,
+   "worst_pts": 2.0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P7",
+   "rule": "SHORT_COVERING + vol>=3x (1min bars) -> sell ATM PE, hold 15m",
+   "why": "P1 on 1-minute bars: earlier, noisier",
+   "n": 3,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 11.54,
+   "avg_rs_per_lot": 750,
+   "sum_rs_per_lot": 2250,
+   "worst_pts": 5.3,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P8",
+   "rule": "SHORT_BUILDUP + vol>=3x (1min bars) -> sell ATM CE, hold 15m",
+   "why": "P3 on 1-minute bars",
+   "n": 3,
+   "days": 1,
+   "win_pct": 66.7,
+   "avg_pts": -3.62,
+   "avg_rs_per_lot": -235,
+   "sum_rs_per_lot": -706,
+   "worst_pts": -30.9,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "C1",
+   "rule": "ANY + vol>=0x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "control: sell the ATM put at every bar close (what luck looks like)",
+   "n": 62,
+   "days": 1,
+   "win_pct": 43.5,
+   "avg_pts": 1.38,
+   "avg_rs_per_lot": 90,
+   "sum_rs_per_lot": 5563,
+   "worst_pts": -42.2,
+   "verdict": "NO EDGE YET"
+  }
+ ]
+}
