@@ -29,6 +29,20 @@ The set of strikes re-centres automatically as Nifty moves. Each row has: last p
 quantities, last trade size and time, average price, implied volatility and **up to 5 price levels of depth on each side**.
 Output: `data/flow/<date>/<symbol>.csv.gz` (about 2 MB per day compressed) plus `_first_<symbol>.json` (the first raw reply, kept so field names can be checked).
 
+## What FUT price, OI and volume tell you
+Each bar of the Nifty future gets one of four states from the direction of price and open interest. A bar only gets a state if price moved at least 0.04% and OI at least 0.02% (5-minute bars; 0.02% and 0.01% for 1-minute bars), otherwise it is NEUTRAL.
+
+| FUT price | OI | State | What it means | Option-selling bias the lab tests |
+|---|---|---|---|---|
+| Up | Up | LONG_BUILDUP | new buyers entering, can sustain | sell puts |
+| Up | Down | SHORT_COVERING | shorts closing, a squeeze that tends to fade when covering ends | sell puts |
+| Down | Up | SHORT_BUILDUP | new sellers entering, can sustain | sell calls |
+| Down | Down | LONG_UNWINDING | longs exiting, liquidation that tends to fade | sell calls |
+
+Confirmations: a **volume surge** (the bar's volume against the mean of the previous 6 bars, 3x or more), **book imbalance** (top-5 bid quantity against ask quantity), the **total buy/sell quantity ratio**, and **strike-level OI** (writing = OI up while that option's premium falls).
+A state is only known when its bar has closed, so it confirms a move after it has started, not before. On 7 Dec the 14:45 bar read NEUTRAL; the first signal was SHORT_COVERING at the 14:50 close with 10.6x volume.
+These are hypotheses, not trading rules. The lab (below) tests them nightly against a control, and on 18 months of earlier history no state paid after costs when selling at-the-money options on its own.
+
 ## Safety - it cannot hurt your account or your risk guard
 - **GET requests only.** It never places, modifies or cancels an order. There is no order code in it.
 - **It never logs in for itself.** It re-uses the access token your risk guard already saved (`/opt/risk-guard/state/token.live.json`), read-only, and never deletes or creates one,
