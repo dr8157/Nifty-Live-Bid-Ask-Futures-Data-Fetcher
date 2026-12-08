@@ -14,6 +14,9 @@ HYPS = [   # id, state, min vol ratio, side to sell, hold minutes.   Fixed in ad
     dict(id="P6", state="SHORT_COVERING", vr=2, sell="PE", hold=15, why="P1 with a lower volume bar"),
     dict(id="P7", state="SHORT_COVERING", vr=3, sell="PE", hold=15, freq="1min", why="P1 on 1-minute bars: earlier, noisier"),
     dict(id="P8", state="SHORT_BUILDUP", vr=3, sell="CE", hold=15, freq="1min", why="P3 on 1-minute bars"),
+    dict(id="P9", state="SHORT_COVERING", vr=3, sell="PE", hold=15, imb_min=0.0, why="P1 only when the top-5 book leans to buyers"),
+    dict(id="P10", state="SHORT_COVERING", vr=3, sell="PE", hold=15, imb_max=0.0, why="P1 only when the top-5 book leans to sellers (opposite of P9, registered together)"),
+    dict(id="P11", state="SHORT_BUILDUP", vr=3, sell="CE", hold=15, imb_max=0.0, why="P3 only when the book leans to sellers"),
 ]
 THRESH = {"5min": (0.04, 0.02), "1min": (0.02, 0.01)}      # (min price move %, min OI change %) for a bar to get a state
 CONTROL = dict(id="C1", state=None, vr=0, sell="PE", hold=15, why="control: sell the ATM put at every bar close (what luck looks like)")
@@ -65,6 +68,8 @@ def run_day(day_dir, hyps=HYPS + [CONTROL], freq="5min"):
             ct = r.close_t
             if ct.strftime("%H:%M") < "09:30" or ct.strftime("%H:%M") > "15:00" or (ct + pd.Timedelta(minutes=h["hold"])).strftime("%H:%M") > "15:25": continue
             if h["state"] and (r.state != h["state"] or not (r.vol_ratio >= h["vr"])): continue
+            if "imb_min" in h and not (r.imb >= h["imb_min"]): continue
+            if "imb_max" in h and not (r.imb <= h["imb_max"]): continue
             k = atm_pair(o, ct)
             if k is None: continue
             df = o[(h["sell"], k)]; ent = quote_at(df, ct + pd.Timedelta(seconds=10), "sell"); ex = quote_at(df, ct + pd.Timedelta(minutes=h["hold"]), "buy")

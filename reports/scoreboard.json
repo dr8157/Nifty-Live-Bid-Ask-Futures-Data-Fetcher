@@ -2,7 +2,7 @@
  "days": [
   "2026-12-07"
  ],
- "tests_on_board": 9,
+ "tests_on_board": 12,
  "scoreboard": [
   {
    "id": "P1",
@@ -101,6 +101,40 @@
    "avg_rs_per_lot": -235,
    "sum_rs_per_lot": -706,
    "worst_pts": -30.9,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P9",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "P1 only when the top-5 book leans to buyers",
+   "n": 0,
+   "days": 0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P10",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "why": "P1 only when the top-5 book leans to sellers (opposite of P9, registered together)",
+   "n": 2,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 12.9,
+   "avg_rs_per_lot": 839,
+   "sum_rs_per_lot": 1677,
+   "worst_pts": 2.0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P11",
+   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) -> sell ATM CE, hold 15m",
+   "why": "P3 only when the book leans to sellers",
+   "n": 1,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -39.75,
+   "avg_rs_per_lot": -2584,
+   "sum_rs_per_lot": -2584,
+   "worst_pts": -39.7,
    "verdict": "COLLECTING"
   },
   {

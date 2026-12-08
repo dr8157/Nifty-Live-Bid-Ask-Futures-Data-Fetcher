@@ -10,6 +10,9 @@
 | P6 | SHORT_COVERING + vol>=2x (5min bars) -> sell ATM PE, hold 15m | 2 | 1 | 100.0 | 12.9 | 839 | COLLECTING |
 | P7 | SHORT_COVERING + vol>=3x (1min bars) -> sell ATM PE, hold 15m | 3 | 1 | 100.0 | 11.54 | 750 | COLLECTING |
 | P8 | SHORT_BUILDUP + vol>=3x (1min bars) -> sell ATM CE, hold 15m | 3 | 1 | 66.7 | -3.62 | -235 | COLLECTING |
+| P9 | SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m | 0 | 0 |  |  |  | COLLECTING |
+| P10 | SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m | 2 | 1 | 100.0 | 12.9 | 839 | COLLECTING |
+| P11 | SHORT_BUILDUP + vol>=3x (5min bars) -> sell ATM CE, hold 15m | 1 | 1 | 0.0 | -39.75 | -2584 | COLLECTING |
 | C1 | ANY + vol>=0x (5min bars) -> sell ATM PE, hold 15m | 62 | 1 | 43.5 | 1.38 | 90 | NO EDGE YET |
 
 PROMISING needs at least 30 trades, a t-statistic above a bar that rises with the number of hypotheses on the board, and a positive result in both halves. Nothing here is a trading signal until it earns PROMISING over many days.
