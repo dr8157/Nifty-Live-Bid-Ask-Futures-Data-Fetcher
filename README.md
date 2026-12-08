@@ -66,9 +66,15 @@ Only the finished days are uploaded (`data/flow/<date>/*.csv.gz`); the day in pr
 - With the market closed the depth levels are zeros and bid/ask/average price are null - expected; they fill during market hours (first check: Monday 7 Dec).
 - Index and option quotes work the same way. Index-future `implied_volatility` is null (options carry IV).
 
-## Still unverified
-1. **The option-chain snapshot endpoint path** was written from memory. It switches itself off after 4 failures; the quotes keep recording.
-2. **Quality of depth during market hours** - check `data/flow/<date>/NIFTY26DECFUT.csv.gz` after the first Monday close.
+## Verified in market hours (7 Dec 2026, first full day)
+- Depth fills during market hours: 5 levels each side with price, quantity and order count. The future produced about 2,000 rows (a snapshot roughly every 10 seconds on a busy day), each option about 420 rows (about every 36 seconds, slower than the settings above because of the rate cap).
+- The option-chain snapshot endpoint works: 385 snapshots (about one a minute), each with OI, volume, LTP and greeks by strike. It has no depth.
+- Strikes that were at-the-money earlier in the day stay as files, so by the close 12 call and 12 put files existed.
+
+## What it does NOT record
+- **Only the front-month future and the nearest weekly expiry** (7 strikes either side of at-the-money is the maximum at any moment, +-3 steps). Next-week and monthly options, Bank Nifty, Sensex (unless `--underlyings`), heavyweight stocks, FII/DII flows are not captured.
+- **Depth beyond 5 levels**: not offered by the Groww feed.
+- **Order add/cancel events and a true tick-by-tick tape**: only snapshots (seconds apart), so quick spoof-and-pull moves and exact trade-by-trade volume are invisible. A volume profile can only be approximated from volume changes against price.
 
 ## What we will do with the data
 Once 4-6 weeks have been collected, we test on the recorded days whether, just before the exhaustion-candle setup reverses (a red 15-minute candle above VWAP and EMA 5, entry on the break of its low),
@@ -89,7 +95,10 @@ either way; a feature only becomes a trading rule if it also holds on days it wa
 | `deploy/groww-flow-recorder.service` | systemd unit (runs as the `riskguard` user, restarts on failure) |
 | `deploy/install.sh` | one-shot installer / updater |
 | `deploy/push_flow.sh` | copies finished days into a clone of this repo and pushes (retries, catches up) |
-| `deploy/flow-push.service`, `deploy/flow-push.timer` | systemd timer that runs the upload automatically |
+| `deploy/flow-push.service`, `deploy/flow-push.timer` | systemd timer that runs the upload automatically (weekdays 15:45, 18:00, morning catch-up) |
+| `pressure/` | the pressure lab: bar states, features, hypotheses P1-P21 and the nightly scoreboard (see below) |
+| `reports/` | `latest.md`, `scoreboard.json` and `features/<day>.csv`, rewritten by the nightly workflow |
+| `.github/workflows/pressure.yml` | runs the lab whenever new data lands in `data/flow/` |
 
 *Research tool only. Nothing here is investment advice, and it does not trade.*
 
