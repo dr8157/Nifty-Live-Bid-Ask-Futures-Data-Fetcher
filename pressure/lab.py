@@ -3,6 +3,7 @@ Outcomes are measured on the recorded option quotes: sell at the best bid, buy b
 import os, re
 import numpy as np, pandas as pd
 from states import bars, load_fut
+from features import add_features
 
 LOT = 65
 HYPS = [   # id, state, min vol ratio, side to sell, hold minutes.   Fixed in advance: adding one later counts as a new test in the tally.
@@ -17,6 +18,17 @@ HYPS = [   # id, state, min vol ratio, side to sell, hold minutes.   Fixed in ad
     dict(id="P9", state="SHORT_COVERING", vr=3, sell="PE", hold=15, imb_min=0.0, why="P1 only when the top-5 book leans to buyers"),
     dict(id="P10", state="SHORT_COVERING", vr=3, sell="PE", hold=15, imb_max=0.0, why="P1 only when the top-5 book leans to sellers (opposite of P9, registered together)"),
     dict(id="P11", state="SHORT_BUILDUP", vr=3, sell="CE", hold=15, imb_max=0.0, why="P3 only when the book leans to sellers"),
+    # added 8 Dec 2026, registered before any data could test them: strike-level OI, volume profile, order-book intent
+    dict(id="P12", state="SHORT_COVERING", vr=3, sell="PE", hold=15, oip_min=0.2, why="P1 + put writing near the money confirms the squeeze"),
+    dict(id="P13", state="SHORT_COVERING", vr=3, sell="PE", hold=15, oip_max=-0.2, why="P1 + call writing dominates (opposite of P12, registered together)"),
+    dict(id="P14", state="SHORT_BUILDUP", vr=3, sell="CE", hold=15, oip_max=-0.2, why="P3 + call writing near the money confirms the fall"),
+    dict(id="P15", state="SHORT_BUILDUP", vr=3, sell="CE", hold=15, oip_min=0.2, why="P3 + put writing dominates (opposite of P14)"),
+    dict(id="P16", state=None, vr=2, sell="PE", hold=15, oip_min=0.5, why="strike-OI alone: heavy put writing near the money, any future state"),
+    dict(id="P17", state=None, vr=2, sell="CE", hold=15, oip_max=-0.5, why="strike-OI alone: heavy call writing near the money"),
+    dict(id="P18", state="LONG_BUILDUP", vr=2, sell="PE", hold=15, va="ABOVE", why="buying with price accepted above the value area"),
+    dict(id="P19", state="LONG_UNWINDING", vr=2, sell="CE", hold=15, va="BELOW", why="liquidation with price below the value area"),
+    dict(id="P20", state=None, vr=2, sell="PE", hold=15, dskew_min=0.3, why="order book: bids being added / asks pulled while volume surges"),
+    dict(id="P21", state=None, vr=2, sell="CE", hold=15, dskew_max=-0.3, why="order book: asks being added / bids pulled while volume surges"),
 ]
 THRESH = {"5min": (0.04, 0.02), "1min": (0.02, 0.01)}      # (min price move %, min OI change %) for a bar to get a state
 CONTROL = dict(id="C1", state=None, vr=0, sell="PE", hold=15, why="control: sell the ATM put at every bar close (what luck looks like)")
@@ -63,11 +75,18 @@ def run_day(day_dir, hyps=HYPS + [CONTROL], freq="5min"):
     fut = load_fut(day_dir)
     if fut is None: return pd.DataFrame(), None
     B = {f: bars(fut, f, *THRESH[f]) for f in {h.get("freq", freq) for h in hyps}}; b = B[freq]; o = load_opts(day_dir); rows = []
+    B = {f: add_features(x, fut, o) for f, x in B.items()}; b = B[freq]
     for h in hyps:
         for t, r in B[h.get("freq", freq)].iterrows():
             ct = r.close_t
             if ct.strftime("%H:%M") < "09:30" or ct.strftime("%H:%M") > "15:00" or (ct + pd.Timedelta(minutes=h["hold"])).strftime("%H:%M") > "15:25": continue
-            if h["state"] and (r.state != h["state"] or not (r.vol_ratio >= h["vr"])): continue
+            if h["state"] and r.state != h["state"]: continue
+            if h["vr"] and not (r.vol_ratio >= h["vr"]): continue
+            if "oip_min" in h and not (r.oip >= h["oip_min"]): continue
+            if "oip_max" in h and not (r.oip <= h["oip_max"]): continue
+            if "va" in h and r.va != h["va"]: continue
+            if "dskew_min" in h and not (r.dskew >= h["dskew_min"]): continue
+            if "dskew_max" in h and not (r.dskew <= h["dskew_max"]): continue
             if "imb_min" in h and not (r.imb >= h["imb_min"]): continue
             if "imb_max" in h and not (r.imb <= h["imb_max"]): continue
             k = atm_pair(o, ct)
@@ -75,5 +94,5 @@ def run_day(day_dir, hyps=HYPS + [CONTROL], freq="5min"):
             df = o[(h["sell"], k)]; ent = quote_at(df, ct + pd.Timedelta(seconds=10), "sell"); ex = quote_at(df, ct + pd.Timedelta(minutes=h["hold"]), "buy")
             if ent is None or ex is None or ent < 8: continue
             cost = 0.7 + 0.001 * ent                    # brokerage both ways per unit + STT on the sale
-            rows.append(dict(day=os.path.basename(day_dir), hyp=h["id"], t=ct, strike=k, side=h["sell"], state=r.state, vol_ratio=r.vol_ratio, entry=ent, exit=ex, pnl_pts=ent - ex - cost))
+            rows.append(dict(day=os.path.basename(day_dir), hyp=h["id"], t=ct, strike=k, side=h["sell"], state=r.state, vol_ratio=r.vol_ratio, oip=r.oip, va=r.va, dskew=r.dskew, entry=ent, exit=ex, pnl_pts=ent - ex - cost))
     return pd.DataFrame(rows), b

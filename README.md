@@ -95,3 +95,6 @@ either way; a feature only becomes a trading rule if it also holds on days it wa
 
 ## Pressure lab (`pressure/`)
 Classifies each 5-min / 1-min FUT bar as LONG_BUILDUP, SHORT_COVERING, SHORT_BUILDUP or LONG_UNWINDING (price x OI) with a volume ratio, then paper-trades pre-registered option-selling hypotheses (P1-P8) against a control (C1). Run `python3 pressure/nightly.py`; results in `reports/latest.md` and `reports/scoreboard.json`. A hypothesis is PROMISING only after 30+ trades, a t-stat above a bar that rises with the number of hypotheses tested, and both halves positive. Until then it reads COLLECTING.
+
+### Extra features (`pressure/features.py`), written per bar to `reports/features/<day>.csv`
+`oip` strike-level option-OI pressure (writing = OI up and premium down, within 250 points of the future), `va` position against the developing volume profile (built from volume changes against price, not a true tape), `dskew` order-book intent from successive top-5 snapshots (added vs pulled quantity). Snapshots are ~10 s apart and only 5 levels are visible, so quick add-and-cancel is invisible and `dskew` is noisy. Join the csv to another strategy's entry times to test whether a state improves it.

@@ -2,7 +2,7 @@
  "days": [
   "2026-12-07"
  ],
- "tests_on_board": 12,
+ "tests_on_board": 22,
  "scoreboard": [
   {
    "id": "P1",
@@ -105,7 +105,7 @@
   },
   {
    "id": "P9",
-   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) + imb_min=0.0 -> sell ATM PE, hold 15m",
    "why": "P1 only when the top-5 book leans to buyers",
    "n": 0,
    "days": 0,
@@ -113,7 +113,7 @@
   },
   {
    "id": "P10",
-   "rule": "SHORT_COVERING + vol>=3x (5min bars) -> sell ATM PE, hold 15m",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) + imb_max=0.0 -> sell ATM PE, hold 15m",
    "why": "P1 only when the top-5 book leans to sellers (opposite of P9, registered together)",
    "n": 2,
    "days": 1,
@@ -126,7 +126,7 @@
   },
   {
    "id": "P11",
-   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) -> sell ATM CE, hold 15m",
+   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) + imb_max=0.0 -> sell ATM CE, hold 15m",
    "why": "P3 only when the book leans to sellers",
    "n": 1,
    "days": 1,
@@ -135,6 +135,121 @@
    "avg_rs_per_lot": -2584,
    "sum_rs_per_lot": -2584,
    "worst_pts": -39.7,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P12",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) + oip_min=0.2 -> sell ATM PE, hold 15m",
+   "why": "P1 + put writing near the money confirms the squeeze",
+   "n": 2,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 12.9,
+   "avg_rs_per_lot": 839,
+   "sum_rs_per_lot": 1677,
+   "worst_pts": 2.0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P13",
+   "rule": "SHORT_COVERING + vol>=3x (5min bars) + oip_max=-0.2 -> sell ATM PE, hold 15m",
+   "why": "P1 + call writing dominates (opposite of P12, registered together)",
+   "n": 0,
+   "days": 0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P14",
+   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) + oip_max=-0.2 -> sell ATM CE, hold 15m",
+   "why": "P3 + call writing near the money confirms the fall",
+   "n": 1,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -39.75,
+   "avg_rs_per_lot": -2584,
+   "sum_rs_per_lot": -2584,
+   "worst_pts": -39.7,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P15",
+   "rule": "SHORT_BUILDUP + vol>=3x (5min bars) + oip_min=0.2 -> sell ATM CE, hold 15m",
+   "why": "P3 + put writing dominates (opposite of P14)",
+   "n": 0,
+   "days": 0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P16",
+   "rule": "ANY + vol>=2x (5min bars) + oip_min=0.5 -> sell ATM PE, hold 15m",
+   "why": "strike-OI alone: heavy put writing near the money, any future state",
+   "n": 5,
+   "days": 1,
+   "win_pct": 60.0,
+   "avg_pts": 6.95,
+   "avg_rs_per_lot": 452,
+   "sum_rs_per_lot": 2258,
+   "worst_pts": -10.1,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P17",
+   "rule": "ANY + vol>=2x (5min bars) + oip_max=-0.5 -> sell ATM CE, hold 15m",
+   "why": "strike-OI alone: heavy call writing near the money",
+   "n": 3,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -17.11,
+   "avg_rs_per_lot": -1112,
+   "sum_rs_per_lot": -3337,
+   "worst_pts": -39.7,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P18",
+   "rule": "LONG_BUILDUP + vol>=2x (5min bars) + va=ABOVE -> sell ATM PE, hold 15m",
+   "why": "buying with price accepted above the value area",
+   "n": 1,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -10.14,
+   "avg_rs_per_lot": -659,
+   "sum_rs_per_lot": -659,
+   "worst_pts": -10.1,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P19",
+   "rule": "LONG_UNWINDING + vol>=2x (5min bars) + va=BELOW -> sell ATM CE, hold 15m",
+   "why": "liquidation with price below the value area",
+   "n": 0,
+   "days": 0,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P20",
+   "rule": "ANY + vol>=2x (5min bars) + dskew_min=0.3 -> sell ATM PE, hold 15m",
+   "why": "order book: bids being added / asks pulled while volume surges",
+   "n": 1,
+   "days": 1,
+   "win_pct": 100.0,
+   "avg_pts": 44.44,
+   "avg_rs_per_lot": 2889,
+   "sum_rs_per_lot": 2889,
+   "worst_pts": 44.4,
+   "verdict": "COLLECTING"
+  },
+  {
+   "id": "P21",
+   "rule": "ANY + vol>=2x (5min bars) + dskew_max=-0.3 -> sell ATM CE, hold 15m",
+   "why": "order book: asks being added / bids pulled while volume surges",
+   "n": 2,
+   "days": 1,
+   "win_pct": 0.0,
+   "avg_pts": -5.79,
+   "avg_rs_per_lot": -377,
+   "sum_rs_per_lot": -753,
+   "worst_pts": -6.3,
    "verdict": "COLLECTING"
   },
   {

@@ -24,12 +24,14 @@ def main():
     for d in days:
         r, b = run_day(os.path.join(base, d))
         if len(r): allr.append(r)
-        if b is not None: daily.append((d, b))
+        if b is not None:
+            daily.append((d, b)); os.makedirs(os.path.join(ROOT, "reports", "features"), exist_ok=True)
+            b[["close_t", "px", "dpx_pct", "doi_pct", "vol_ratio", "state", "imb", "oip", "va", "dskew"]].to_csv(os.path.join(ROOT, "reports", "features", f"{d}.csv"), index=False)   # overlay these on any other strategy's entries
     R = pd.concat(allr, ignore_index=True) if allr else pd.DataFrame(columns=["hyp", "pnl_pts", "t", "day"])
     n_tests = len(HYPS) + 1; score = []
     for h in HYPS + [CONTROL]:
         g = R[R.hyp == h["id"]]
-        row = dict(id=h["id"], rule=f"{h['state'] or 'ANY'} + vol>={h['vr']}x ({h.get('freq', '5min')} bars) -> sell ATM {h['sell']}, hold {h['hold']}m", why=h["why"], n=int(len(g)), days=int(g.day.nunique()) if len(g) else 0)
+        row = dict(id=h["id"], rule=f"{h['state'] or 'ANY'} + vol>={h['vr']}x ({h.get('freq', '5min')} bars)" + "".join(f" + {k}={h[k]}" for k in ("imb_min", "imb_max", "oip_min", "oip_max", "va", "dskew_min", "dskew_max") if k in h) + f" -> sell ATM {h['sell']}, hold {h['hold']}m", why=h["why"], n=int(len(g)), days=int(g.day.nunique()) if len(g) else 0)
         if len(g): row.update(win_pct=round(100 * (g.pnl_pts > 0).mean(), 1), avg_pts=round(g.pnl_pts.mean(), 2), avg_rs_per_lot=round(g.pnl_pts.mean() * LOT), sum_rs_per_lot=round(g.pnl_pts.sum() * LOT), worst_pts=round(g.pnl_pts.min(), 1))
         row["verdict"] = verdict(g, n_tests) if len(g) else "COLLECTING"; score.append(row)
     os.makedirs(os.path.join(ROOT, "reports"), exist_ok=True)
@@ -38,9 +40,9 @@ def main():
     for s in score: L.append(f"| {s['id']} | {s['rule']} | {s['n']} | {s['days']} | {s.get('win_pct', '')} | {s.get('avg_pts', '')} | {s.get('avg_rs_per_lot', '')} | {s['verdict']} |")
     L += ["", "PROMISING needs at least 30 trades, a t-statistic above a bar that rises with the number of hypotheses on the board, and a positive result in both halves. Nothing here is a trading signal until it earns PROMISING over many days.", ""]
     for d, b in daily[-1:]:
-        L += [f"## Futures pressure states on {d} (5-minute bars)", "", "| bar close | price | d px % | d OI % | vol x | state | book imb |", "|---|---|---|---|---|---|---|"]
+        L += [f"## Futures pressure states on {d} (5-minute bars)", "", "| bar close | price | d px % | d OI % | vol x | state | book imb | strike-OI | profile | book intent |", "|---|---|---|---|---|---|---|---|---|---|"]
         for t, r in b.iterrows():
-            if "13:30" <= r.close_t.strftime("%H:%M") <= "15:30": L.append(f"| {r.close_t:%H:%M} | {r.px:.1f} | {r.dpx_pct:+.2f} | {r.doi_pct:+.3f} | {r.vol_ratio:.1f} | {r.state} | {r.imb:+.2f} |")
+            if "13:30" <= r.close_t.strftime("%H:%M") <= "15:30": L.append(f"| {r.close_t:%H:%M} | {r.px:.1f} | {r.dpx_pct:+.2f} | {r.doi_pct:+.3f} | {r.vol_ratio:.1f} | {r.state} | {r.imb:+.2f} | {r.oip:+.2f} | {r.va} | {r.dskew:+.2f} |")
     open(os.path.join(ROOT, "reports", "latest.md"), "w").write("\n".join(L) + "\n"); print("\n".join(L))
 
 
